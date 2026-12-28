@@ -1,7 +1,10 @@
 import MarkdownIt from "markdown-it";
+import sanitizeHtml from "sanitize-html";
 
 const config = useRuntimeConfig();
-const renderer = new MarkdownIt({ html: config.aboutAllowHtml, linkify: true, typographer: true });
+const localBody = config.public.about.body;
+const allowHtml = config.aboutAllowHtml && (Boolean(localBody) || config.aboutTrustRemoteHtml === true);
+const renderer = new MarkdownIt({ html: allowHtml, linkify: true, typographer: true });
 
 const htmlTableDepths = new WeakMap<object, number>();
 
@@ -48,12 +51,26 @@ const cacheOpts = {
 
 export default defineCachedEventHandler(async (event) => {
     const raw =
-        config.public.about.body ||
+        localBody ||
         (config.aboutMarkdownUrl
             ? await $fetch<string>(config.aboutMarkdownUrl, { timeout: config.apiTimeout, responseType: "text" })
             : "");
     if (getQuery(event).format === "html") {
-        return send(event, renderer.render(raw, {}), "text/html; charset=utf-8");
+        const html = sanitizeHtml(renderer.render(raw, {}), {
+            allowedTags: [...sanitizeHtml.defaults.allowedTags, "img", "details", "summary", "picture", "source", "del"],
+            allowedAttributes: {
+                ...sanitizeHtml.defaults.allowedAttributes,
+                "*": ["class", "title", "align", "lang", "dir", "style"],
+                details: ["open"],
+                source: ["srcset", "media", "type"],
+                table: ["width"],
+                td: ["colspan", "rowspan", "width", "valign"],
+                th: ["colspan", "rowspan", "width", "valign", "scope"],
+                ol: ["start"],
+            },
+            allowedStyles: { "*": { "text-align": [/^(left|center|right)$/] } },
+        });
+        return send(event, html, "text/html; charset=utf-8");
     }
     return send(event, raw, "text/markdown; charset=utf-8");
 }, cacheOpts);
