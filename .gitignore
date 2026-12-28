@@ -9,6 +9,9 @@ dist
 # Node dependencies
 node_modules
 
+# Local blog posts and media
+/content/
+
 # Logs
 logs
 *.log

@@ -1,44 +1,164 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss" source("../");
+@plugin "@tailwindcss/typography";
 
-body {
-    @apply overflow-hidden;
-    @apply select-none;
-    @apply bg-cover;
-    @apply bg-zinc-800;
-    @apply bg-center;
-    background-image: url("/api/getRandomBackground");
+@theme {
+    --color-paper: #14171d;
+    --color-ink: #f0f2f5;
+    --color-muted: #b6c1cf;
+    --color-line: #c7d6ef2c;
+    --color-accent: #b8defc;
+    --color-reading: #d3dae3;
+    --font-sans: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    --ease-site: cubic-bezier(0.28, 0.7, 0.18, 1);
+    --text-nav: 0.92rem;
 }
 
-@layer base {
-    body {
-        text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+@custom-variant compact {
+    @media (max-width: 44rem) {
+        @slot;
+    }
+}
+@custom-variant narrow {
+    @media (max-width: 36rem) {
+        @slot;
     }
 }
 
-.button {
-    @apply border rounded-full;
-    @apply border-zinc-600 hover:border-zinc-500;
-    @apply hover:bg-slate-500/40;
-    /* @apply hover:shadow-slate-700/60 hover:shadow-md; */
-    @apply transition-colors duration-300 transform-gpu;
+@layer base {
+    :root {
+        color-scheme: dark;
+        --cover-height: clamp(15.5rem, 30svh, 21rem);
+        --bar: 5rem;
+        --gutter: 7.4vw;
+        --duration: 520ms;
+        scroll-padding-top: calc(var(--bar) + 1rem);
+        @variant compact {
+            --bar: 4.25rem;
+            --gutter: 6vw;
+            --cover-height: 13.5rem;
+        }
+    }
+    body {
+        @apply bg-paper font-sans leading-relaxed text-ink;
+    }
+    :focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 4px;
+    }
+    ::selection {
+        @apply bg-slate-700 text-white;
+    }
 }
 
-::-webkit-scrollbar {
-    @apply w-1 h-1;
+@utility shell {
+    width: min(100% - var(--gutter) * 2, 78rem);
+    margin-inline: auto;
 }
 
-::-webkit-scrollbar-track {
-    @apply bg-zinc-700;
-    @apply rounded-md;
+@layer components {
+    .reading {
+        @apply mx-auto mb-16;
+        width: min(100% - var(--gutter) * 2, 42rem);
+    }
+    .empty {
+        @apply py-16 text-center text-muted;
+    }
+    .site-footer {
+        @apply px-(--gutter) py-4 text-center text-xs text-muted wrap-anywhere;
+        img {
+            @apply inline-block;
+            height: 1em;
+            vertical-align: -0.12em;
+        }
+        > * + * {
+            @apply ms-3.5;
+        }
+        a:hover {
+            @apply text-white;
+        }
+    }
 }
 
-::-webkit-scrollbar-thumb {
-    @apply bg-zinc-500;
-    @apply rounded-md;
+/* Markdown 由 Nuxt Content 或服务端生成。 */
+.article-body {
+    /* 保持原有深色排版，避免 Typography 跟随默认灰阶变化。 */
+    --tw-prose-counters: #9ca3af;
+    --tw-prose-bullets: #4b5563;
+    --tw-prose-hr: #374151;
+    --tw-prose-quotes: #f3f4f6;
+    --tw-prose-quote-borders: #374151;
+    --tw-prose-captions: #9ca3af;
+    --tw-prose-pre-code: #d1d5db;
+    --tw-prose-th-borders: #4b5563;
+    --tw-prose-td-borders: #374151;
+    @apply max-w-none leading-loose text-reading wrap-anywhere compact:text-sm;
+    :is(h1, h2, h3, h4) a {
+        @apply text-inherit no-underline;
+    }
+    a {
+        @apply text-accent;
+    }
+    pre {
+        @apply max-w-full overflow-x-auto border border-line;
+    }
+    img {
+        @apply my-0 inline-block h-auto max-w-full;
+    }
+    picture {
+        @apply my-0 inline;
+    }
+    .table-wrap {
+        @apply my-7 max-w-full overflow-x-auto;
+        > table {
+            @apply my-0;
+        }
+    }
+    :is(td, th)[valign="top" i] {
+        vertical-align: top;
+    }
+    :is(td, th)[valign="middle" i] {
+        vertical-align: middle;
+    }
+    :is(td, th)[valign="bottom" i] {
+        vertical-align: bottom;
+    }
+    :is(td, th)[align="left" i] {
+        text-align: left;
+    }
+    :is(td, th)[align="center" i] {
+        text-align: center;
+    }
+    :is(td, th)[align="right" i] {
+        text-align: right;
+    }
+    summary {
+        @apply cursor-pointer text-accent;
+    }
 }
 
-::-webkit-scrollbar-thumb:hover {
-    @apply bg-slate-500;
+.page-enter-active {
+    transition:
+        opacity 330ms ease,
+        transform 390ms var(--ease-site);
+}
+.page-leave-active {
+    transition:
+        opacity 130ms ease,
+        transform 130ms ease;
+}
+.page-enter-from {
+    opacity: 0;
+    transform: translateY(16px);
+}
+.page-leave-to {
+    opacity: 0;
+    transform: translateY(-8px);
+}
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition: none !important;
+        animation: none !important;
+    }
 }

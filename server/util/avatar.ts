@@ -20,5 +20,5 @@ export function getAvatarUrl(size?: number, time?: number) {
 
 export async function getAvatarBuffer(size?: number, time?: number): Promise<Buffer> {
     const avatarUrl = getAvatarUrl(size, time);
-    return Buffer.from(await $fetch(avatarUrl.toString(), { responseType: "arrayBuffer" }));
+    return Buffer.from(await $fetch(avatarUrl.toString(), { responseType: "arrayBuffer", timeout: config.apiTimeout }));
 }

@@ -1,5 +1,4 @@
 import sharp from "sharp";
-import pngToIco from "png-to-ico";
 import { getAvatarBuffer } from "./avatar";
 
 export async function getIconBuffer(size?: number, time?: number): Promise<Buffer> {
@@ -8,7 +7,7 @@ export async function getIconBuffer(size?: number, time?: number): Promise<Buffe
     const sharpImage = sharp(avatarBuffer);
     const imgMeta = await sharpImage.metadata();
     const radius = imgMeta.width / 4;
-    const pngBuffer = await sharpImage
+    return sharpImage
         .composite([
             {
                 input: Buffer.from(
@@ -19,5 +18,4 @@ export async function getIconBuffer(size?: number, time?: number): Promise<Buffe
         ])
         .png()
         .toBuffer();
-    return await pngToIco(pngBuffer);
 }

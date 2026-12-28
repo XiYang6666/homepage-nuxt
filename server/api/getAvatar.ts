@@ -1,32 +1,14 @@
+import { createCachedBuffer } from "../util/cachedBuffer";
 import { getAvatarBuffer, getAvatarUrl } from "../util/avatar";
 
 const config = useRuntimeConfig();
-const storage = useStorage();
-
-const CACHE_KEY = "avatar";
 const DEFAULT_SIZE = 128;
-
-type AvatarCache = { buffer: string; expiresAt: number };
-
-let refreshPromise: Promise<Buffer> | undefined;
-
-function refreshAvatar(): Promise<Buffer> {
-    if (refreshPromise) return refreshPromise;
-
-    refreshPromise = (async () => {
-        const now = Date.now();
-        const buffer = await getAvatarBuffer(DEFAULT_SIZE, now);
-        await storage.setItem<AvatarCache>(CACHE_KEY, {
-            buffer: buffer.toString("base64"),
-            expiresAt: now + config.avatarCacheTime * 1000,
-        });
-        return buffer;
-    })().finally(() => {
-        refreshPromise = undefined;
-    });
-
-    return refreshPromise;
-}
+const cachedSizes = new Map(
+    [64, 128, 256, 512].map((size) => [
+        size,
+        createCachedBuffer("avatar-" + size, config.avatarCacheTime, (time) => getAvatarBuffer(size, time)),
+    ]),
+);
 
 function getRedirTime() {
     const interval = config.avatarCacheTime * 1000;
@@ -39,9 +21,10 @@ function getRedirTime() {
 export default defineEventHandler(async (event) => {
     const { s, r } = getQuery(event);
 
-    if (s !== undefined && typeof s !== "string") throw createError({ statusCode: 400 });
-
-    const size = s ? parseInt(s, 10) : undefined;
+    if (s !== undefined && (typeof s !== "string" || !/^\d{2,4}$/.test(s) || Number(s) < 16 || Number(s) > 2048)) {
+        throw createError({ statusCode: 400, statusMessage: "Invalid avatar size" });
+    }
+    const size = s === undefined ? undefined : Number(s);
     const forceRedirect = r === "true";
 
     if (forceRedirect) {
@@ -55,13 +38,7 @@ export default defineEventHandler(async (event) => {
 
     // 开启 redirect 或未启用代理时,一律重定向
     if (forceRedirect || !config.avatarProxy) return sendRedirect(event, getAvatarUrl(size, getRedirTime()).toString());
-    // 指定尺寸:不走缓存,直接获取
-    if (size) return send(event, await getAvatarBuffer(size, Date.now()), "image/png");
-
-    const cached = await storage.getItem<AvatarCache>(CACHE_KEY);
-    if (!cached) return send(event, await refreshAvatar(), "image/png");
-    // stale-while-revalidate:过期则后台刷新,本次仍返回旧缓存
-    if (cached.expiresAt <= Date.now()) refreshAvatar().catch((err) => console.error("refresh avatar failed:", err));
-
-    return send(event, Buffer.from(cached.buffer, "base64"), "image/png");
+    const cached = cachedSizes.get(size ?? DEFAULT_SIZE);
+    const buffer = cached ? await cached() : await getAvatarBuffer(size, Date.now());
+    return send(event, buffer, "image/png");
 });
