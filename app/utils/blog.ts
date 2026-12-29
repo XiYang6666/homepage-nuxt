@@ -1,3 +1,5 @@
+import { filterPublishedPosts } from "../../shared/utils/published.ts";
+
 export interface BlogPostSummary {
     path: string;
     title: string;
@@ -29,11 +31,7 @@ export interface ArchiveYearGroup {
 }
 
 export function publishedPosts() {
-    return queryCollection("blog")
-        .where("draft", "=", false)
-        .where("published", "IS NOT NULL")
-        .order("published", "DESC")
-        .order("path", "ASC");
+    return filterPublishedPosts(queryCollection("blog"));
 }
 
 export function publishedPostSummaries() {

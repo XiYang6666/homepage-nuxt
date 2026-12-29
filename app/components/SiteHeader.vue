@@ -27,6 +27,20 @@
                 <span class="truncate">{{ site.ownerName }}</span>
             </NuxtLink>
             <button
+                v-if="site.blog.showSearch"
+                type="button"
+                class="order-last grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg text-2xl text-slate-200 hover:text-ink compact:order-none compact:ml-auto"
+                :aria-label="searchTitle"
+                :title="searchTitle + ' (Ctrl K / ⌘ K)'"
+                aria-haspopup="dialog"
+                @click="
+                    expanded = false;
+                    emit('search');
+                "
+            >
+                <Icon name="material-symbols:search" aria-hidden="true" />
+            </button>
+            <button
                 v-if="items.length"
                 ref="toggle"
                 type="button"
@@ -43,7 +57,7 @@
                 id="site-navigation"
                 :aria-label="site.labels.navigation"
                 class="site-nav flex flex-wrap items-center justify-end gap-x-7 gap-y-1 text-nav compact:absolute compact:inset-x-0 compact:top-full compact:flex-col compact:flex-nowrap compact:justify-start compact:overflow-auto compact:bg-paper compact:p-4 compact:shadow-xl"
-                :class="{ 'compact:hidden': !expanded }"
+                :class="{ 'compact:hidden': !expanded, 'ml-auto compact:ml-0': site.blog.showSearch }"
             >
                 <template v-for="(item, index) in items" :key="index">
                     <NuxtLink
@@ -67,7 +81,9 @@
 <script setup lang="ts">
 import type { LinkNavItem } from "~~/shared/types/navItem";
 
+const emit = defineEmits<{ search: [] }>();
 const site = useRuntimeConfig().public;
+const searchTitle = site.blog.search.title;
 const route = useRoute();
 const expanded = ref(false);
 const scrolled = ref(false);

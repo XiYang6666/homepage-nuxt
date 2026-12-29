@@ -35,6 +35,7 @@ export default defineNuxtConfig({
         "/friends": pageCache,
         "/blog": pageCache,
         "/blog/**": pageCache,
+        "/api/blog/search-index": { swr: 3600 },
     },
     runtimeConfig: { ...services, public: site },
     experimental: { writeEarlyHints: true },
